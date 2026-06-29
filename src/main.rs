@@ -37,4 +37,5 @@ fn main() {
     let mut pkg_file = File::open(get_steam_path().unwrap().join("appcache/appinfo.vdf")).unwrap();
     let parsed = parse_appinfo(&mut pkg_file).unwrap();
     info!("parsed app_info {}", parsed.apps.len());
+    info!("sum data: {:?}", parsed.apps);
 }

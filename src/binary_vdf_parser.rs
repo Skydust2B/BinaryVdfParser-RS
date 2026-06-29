@@ -2,6 +2,7 @@
 
 use std::collections::HashMap;
 use std::{io};
+use std::fmt::Debug;
 use std::io::{BufRead, Error, Read};
 use byteorder::{LittleEndian, ReadBytesExt};
 
@@ -25,7 +26,7 @@ pub fn read_magic<R: Read>(reader: &mut R, expected_ident: u32) -> io::Result<Ma
 }
 
 /// Binary VDF Value
-#[derive(Debug,Clone)]
+#[derive(Clone)]
 pub enum BinaryVdfValue {
     None(HashMap<String, BinaryVdfValue>), // nested document
     String(String),
@@ -206,27 +207,35 @@ impl BinaryVdfValue {
     }
 }
 
-/// Pretty-print a BinaryVdfValue with indentation
-pub fn print_binary_vdf(map: &HashMap<String, BinaryVdfValue>, indent: usize) {
-    let indent_str = "  ".repeat(indent);
+impl Debug for BinaryVdfValue {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&print_binary_vdf(self, None, 0))
+    }
+}
 
-    for (key, value) in map {
-        match value {
-            BinaryVdfValue::None(sub_map) => {
-                println!("{}{}: {{", indent_str, key);
-                print_binary_vdf(sub_map, indent + 1);
-                println!("{}}}", indent_str);
+/// Pretty-print a BinaryVdfValue with indentation
+pub fn print_binary_vdf(root: &BinaryVdfValue, current_key: Option<&String>, indent: usize) -> String {
+    let indent_str = "  ".repeat(indent);
+    let key = current_key.cloned().unwrap_or_default();
+
+    match root {
+        BinaryVdfValue::None(sub_map) => {
+            let response = &mut format!("{}{}: {{\n", indent_str, key);
+            for (subkey, value) in sub_map {
+                response.push_str(&print_binary_vdf(value, Some(subkey), indent + 1));
             }
-            BinaryVdfValue::String(s) => println!("{}{}: \"{}\"", indent_str, key, s),
-            BinaryVdfValue::Int(i) => println!("{}{}: {}", indent_str, key, i),
-            BinaryVdfValue::Float(f) => println!("{}{}: {}", indent_str, key, f),
-            BinaryVdfValue::Color(rgba) => println!(
-                "{}{}: rgba({}, {}, {}, {})",
-                indent_str, key, rgba[0], rgba[1], rgba[2], rgba[3]
-            ),
-            BinaryVdfValue::UInt64(u) => println!("{}{}: {}", indent_str, key, u),
-            BinaryVdfValue::WString(s) => println!("{}{}: \"{}\"", indent_str, key, s),
-            BinaryVdfValue::Ptr(p) => println!("{}{}: \"{}\"", indent_str, key, p),
+            response.push_str(&format!("{}}}\n", indent_str));
+            response.clone()
         }
+        BinaryVdfValue::String(s) => format!("{}{}: \"{}\"\n", indent_str, key, s),
+        BinaryVdfValue::Int(i) => format!("{}{}: {}\n", indent_str, key, i),
+        BinaryVdfValue::Float(f) => format!("{}{}: {}\n", indent_str, key, f),
+        BinaryVdfValue::Color(rgba) => format!(
+            "{}{}: rgba({}, {}, {}, {})\n",
+            indent_str, key, rgba[0], rgba[1], rgba[2], rgba[3]
+        ),
+        BinaryVdfValue::UInt64(u) => format!("{}{}: {}\n", indent_str, key, u),
+        BinaryVdfValue::WString(s) => format!("{}{}: \"{}\"\n", indent_str, key, s),
+        BinaryVdfValue::Ptr(p) => format!("{}{}: \"{}\"\n", indent_str, key, p),
     }
 }
