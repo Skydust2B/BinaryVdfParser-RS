@@ -1,10 +1,13 @@
 use std::collections::HashMap;
 use std::io::{self, Read};
 use byteorder::{LittleEndian, ReadBytesExt};
-use crate::binary_vdf_parser::{read_magic, BinaryVdfValue};
+use crate::binary_vdf_parser::BinaryVdfParser;
+use crate::binary_vdf_value::BinaryVdfValue;
+use crate::utils::read_valve_magic;
 
 /// Package Entry
 #[derive(Debug)]
+#[allow(dead_code)]
 pub struct PackageEntry {
     pub package_id: u32,
     pub sha1_hash: Vec<u8>,
@@ -15,13 +18,14 @@ pub struct PackageEntry {
 
 /// Package Info VDF
 #[derive(Debug)]
+#[allow(dead_code)]
 pub struct PackageInfoVdf {
     pub universe: u32,
     pub packages: HashMap<u32, PackageEntry>,
 }
 
 pub fn parse_packageinfo<R: Read>(reader: &mut R) -> io::Result<PackageInfoVdf> {
-    let magic = read_magic(reader, 0x065655)?;
+    let magic = read_valve_magic(reader, 0x065655)?;
 
     let universe = reader.read_u32::<LittleEndian>()?;
     let mut packages = HashMap::new();
@@ -48,7 +52,7 @@ pub fn parse_packageinfo<R: Read>(reader: &mut R) -> io::Result<PackageInfoVdf> 
         };
 
         // Valve parsing ignores binary_vdf_length, so parse until 0x0B
-        let binary_vdf = match BinaryVdfValue::parse(reader) {
+        let binary_vdf = match BinaryVdfParser::parse(reader) {
             Ok(v) => v,
             Err(e) => {
                 eprintln!(

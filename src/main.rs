@@ -1,26 +1,17 @@
 use std::env;
 use std::fs::File;
-use std::path::PathBuf;
 use tracing_subscriber::EnvFilter;
 use log::info;
-use crate::binary_vdf_parser::print_binary_vdf;
 use crate::steam_appinfo_vdf_parser::parse_appinfo;
 use crate::steam_packageinfo_vdf_parser::parse_packageinfo;
+use crate::utils::get_steam_path;
 
 mod steam_packageinfo_vdf_parser;
 mod steam_appinfo_vdf_parser;
 mod binary_vdf_parser;
-
-pub fn get_steam_path() -> Option<PathBuf> {
-    let home = std::env::var_os("HOME")?;
-    let base = PathBuf::from(home);
-    // Common Linux locations (the first usually exists)
-    let candidates = [
-        base.join(".local/share/Steam"),
-        base.join(".steam/steam"),
-    ];
-    candidates.into_iter().find(|p| p.exists())
-}
+mod utils;
+mod binary_vdf_value;
+mod binary_reader_addons;
 
 fn main() {
     let rust_log = env::var("RUST_LOG").unwrap_or_else(|_| "info".to_string());
